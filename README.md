@@ -24,7 +24,7 @@ These are excerpts from real sessions using example data. The second session rea
 ## Try it
 
 ```sh
-git clone https://github.com/imtg-suitecrm/next-action-ledger.git
+git clone https://github.com/makisbuilds/next-action-ledger.git
 cd next-action-ledger
 ```
 
