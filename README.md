@@ -51,9 +51,11 @@ CLI=.agents/skills/next-action-ledger/scripts/ledger.py
 python3 "$CLI" capture "Label seed trays" --project "Garden workshop" --due 2026-12-10
 python3 "$CLI" focus --through 2026-12-10
 python3 "$CLI" update 1 --status waiting --owner "Workshop organiser"
+python3 "$CLI" update 1 --title "Label the seed trays"
+python3 "$CLI" update 1 --clear-owner
 python3 "$CLI" update 1 --status done
 ```
 
-Use the returned action ID, not necessarily 1. `--db` or `NEXT_ACTION_LEDGER_DB` can select a private file you already control. Read commands don't create a database. Unrelated projects are intentionally not auto-captured just because the skill is installed.
+Use the returned action ID, not necessarily 1. `--db` or `NEXT_ACTION_LEDGER_DB` can select a private file you already control. Read commands don't create a database. Run `init` to see the resolved database path. This release does not migrate databases; it refuses files marked with a different schema version. Unrelated projects are intentionally not auto-captured just because the skill is installed.
 
 Want this to work across your team's tools and handoffs? [Talk to IMTG](https://imtg.com.au/).
