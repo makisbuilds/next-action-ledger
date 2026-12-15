@@ -62,5 +62,49 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(len(self.call("list")), 1)
         self.assertEqual(self.call("list", path=self.db.with_name("other.sqlite3")), [])
 
+    def test_edit_title_and_clear_owner_without_losing_id(self):
+        original = self.call("capture", "Fix typo", "--owner", "Casey", "--due", "2026-12-10")["action"]
+        action_id = str(original["id"])
+        corrected = self.call("update", action_id, "--title", "Fixed title", "--clear-owner")
+        self.assertEqual(corrected["id"], original["id"])
+        self.assertEqual(corrected["title"], "Fixed title")
+        self.assertIsNone(corrected["owner"])
+        self.assertEqual(corrected["due"], original["due"])
+        self.assertFalse(self.call("capture", "FIXED TITLE")["created"])
+        self.call("update", action_id, "--owner", "Casey", "--clear-owner", ok=False)
+
+    def test_duplicate_rename_and_reopen_are_clear(self):
+        a = self.call("capture", "First action")["action"]
+        b = self.call("capture", "Second action")["action"]
+        self.call("update", str(a["id"]), "--title", "SECOND ACTION", ok=False)
+        self.call("update", str(a["id"]), "--status", "done")
+        self.call("update", str(a["id"]), "--title", "SECOND ACTION")
+        self.call("update", str(a["id"]), "--status", "next", ok=False)
+        self.assertEqual(self.call("show", str(a["id"]))["status"], "done")
+        self.assertEqual(self.call("show", str(b["id"]))["status"], "next")
+
+    def test_init_reports_path_and_reads_stay_read_only(self):
+        self.assertEqual(self.call("list"), [])
+        self.assertFalse(self.db.exists())
+        self.assertEqual(self.call("init")["db"], str(self.db.resolve()))
+        before = self.db.read_bytes()
+        self.call("focus", "--through", "2026-12-10")
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertEqual(list(self.db.parent.iterdir()), [self.db])
+
+    def test_versioned_database_refused_without_data_change(self):
+        self.call("init")
+        with sqlite3.connect(self.db) as db:
+            db.execute("PRAGMA user_version=1")
+        before = self.db.read_bytes()
+        self.call("list", ok=False)
+        self.call("capture", "Do not write", ok=False)
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_normal_unicode_and_whitespace_preserved(self):
+        saved = self.call("capture", "  École   workshop  ")["action"]
+        self.assertEqual(saved["title"], "École workshop")
+        self.assertFalse(self.call("capture", "ÉCOLE WORKSHOP")["created"])
+
 if __name__ == "__main__":
     unittest.main()
